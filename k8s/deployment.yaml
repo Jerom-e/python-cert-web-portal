@@ -1,0 +1,23 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cert-web-portal
+  namespace: kubernetes-crt-dif
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: cert-web-portal
+  template:
+    metadata:
+      labels:
+        app: cert-web-portal
+    spec:
+      containers:
+      - name: cert-web
+        image: quandallejerome/cert-web-portal:latest
+        ports:
+        - containerPort: 5000
+        env:
+        - name: NAMESPACE
+          value: kubernetes-crt-dif

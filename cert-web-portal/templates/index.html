@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Cert Web Portal - Upload</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <style>
+    .disabled {
+      opacity: 0.5;
+      pointer-events: none;
+    }
+    .spacer {
+      margin-bottom: 20px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header" style="text-align: center;">
+    <img src="{{ url_for('static', filename='logo.png') }}" alt="Logo" style="width: 150px; height: auto; margin-bottom: 10px;">
+    <h1>🔐 CERT MGR WEB PORTAL 🔐</h1>
+  </div>
+
+  <!-- Étape 1 : Upload actif -->
+<div class="container {% if step != 'upload' %}disabled{% endif %}">
+  <h1>🔐 Seletion du cluster</h1>
+  <p class="lead">Upload le kubeconfig pour commencer</p>
+  <form method="post" enctype="multipart/form-data">
+    <input type="file" name="kubeconfig" class="input" id="kubeconfig" {% if step != 'upload' %}disabled{% endif %} required>
+    <button type="submit" class="button" id="upload-btn" {% if step != 'upload' %}disabled{% endif %}>Upload</button>
+  </form>
+</div>
+
+<!-- Étape 2 : Liste de certificats -->
+<div class="container {% if step != 'generate' %}disabled{% endif %}">
+  <h1>📜 Certificats existants dans le namespace</h1>
+  {% if certs %}
+    <ul style="list-style: none; padding: 0;">
+      {% for secret_name in certs %}
+        <li style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
+          <div style="flex: 1; min-width: 300px;">
+            <strong>{{ secret_name }}</strong>
+          </div>
+          <div style="flex-shrink: 0;">
+            <a href="{{ url_for('download_secret', secret_name=secret_name, file_type='crt') }}" class="button" style="margin-right: 5px;">📄 CRT</a>
+            <a href="{{ url_for('download_secret', secret_name=secret_name, file_type='key') }}" class="button">🔑 KEY</a>
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>Aucun certificat trouvé dans le namespace.</p>
+  {% endif %}
+</div>
+
+<!-- Étape 2 : Générer actif -->
+<div class="container {% if step != 'generate' %}disabled{% endif %}">
+  <h1>📡 Entrer le FQDN</h1>
+  <form method="post">
+    <input type="text" name="fqdn" class="input" placeholder="ex: ldap.kubeiac.zone" {% if step != 'generate' %}disabled{% endif %} required>
+    <button type="submit" class="button" {% if step != 'generate' %}disabled{% endif %}>Générer le certificat</button>
+  </form>
+</div>
+
+<!-- Étape 3 : Télécharger actif -->
+<div class="container {% if step != 'done' %}disabled{% endif %}">
+  <h1>✅ Certificats générés pour <code>{% if result and result.fqdn %}{{ result.fqdn }}{% else %}N/A{% endif %}</code></h1>
+  <div class="downloads">
+    {% if result and result.fqdn %}
+      <a href="{{ url_for('download', which='crt') }}?fqdn={{ result.fqdn }}" class="button">📄 Télécharger CRT</a>
+      <a href="{{ url_for('download', which='key') }}?fqdn={{ result.fqdn }}" class="button">🔑 Télécharger KEY</a>
+      <a href="{{ url_for('download', which='zip') }}?fqdn={{ result.fqdn }}" class="button">🗜️ Télécharger ZIP</a>
+    {% else %}
+      <span class="button disabled">📄 Télécharger CRT</span>
+      <span class="button disabled">🔑 Télécharger KEY</span>
+      <span class="button disabled">🗜️ Télécharger ZIP</span>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Erreur éventuelle -->
+{% if error %}
+<div class="container">
+  <p style="color:red;">⚠️ {{ error }}</p>
+</div>
+{% endif %}
+
+<!-- Reset : actif si generate ou done -->
+<div class="container {% if step != 'generate' and step != 'done' %}disabled{% endif %}">
+  <h1>♻️ Reset ♻️</h1>
+  <form method="get" action="{{ url_for('reset') }}">
+    <button type="submit" class="button">Reset</button>
+  </form>
+</div>
+<div class="container {% if step != 'generate' and step != 'done' %}disabled{% endif %}">
+  <h1>📄 À propos 📄</h1>
+  <p>
+    <strong>CERT MGR WEB PORTAL</strong> est une interface web simplifiée pour :
+  </p>
+  <ul>
+    <li>📥 Importer un fichier <code>kubeconfig</code></li>
+    <li>📜 Lister les certificats TLS existants dans un namespace <code>kubernetes-crt-dif</code></li>
+    <li>🔧 Générer un certificat TLS pour un FQDN via <code>cert-manager</code></li>
+    <li class="about-item">
+      📤 Télécharger les fichiers 
+      <span class="align-right">
+        <code>.crt</code>, <code>.key</code> ou <code>.zip</code>
+      </span>
+    </li>
+  </ul>
+  <p>
+    L'application s'appuie sur Kubernetes, Flask, et le contrôleur <code>cert-manager</code>. Elle facilite l’accès aux certificats pour les utilisateurs sans passer par la ligne de commande.
+  </p>
+  <p style="font-size: 0.9em; color: #777;">Développé pour des besoins internes d'automatisation et de diffusion sécurisée des certificats.</p>
+  <form method="get" action="{{ url_for('reset') }}">
+    <button type="submit" class="button">Reset</button>
+  </form>
+</div>
+
